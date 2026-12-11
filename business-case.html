@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Upfit savings estimator | Davis Upfit Studio</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f3eb;color:#173428;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:28px 18px 50px}a{color:#23543d}h1{font:clamp(2.2rem,5vw,3.5rem)/1 Georgia,serif;margin:22px 0 12px}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;background:#fff;border-radius:14px;border:1px solid #cad8cf}label{display:flex;flex-direction:column;gap:5px}input{font:inherit;padding:8px;width:100%;border:1px solid #8fa99a;border-radius:7px}button{background:#204434;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;justify-self:start;cursor:pointer}.estimate{padding:15px;border-radius:10px;background:#e4efd9;font-weight:650}@media(max-width:580px){form{grid-template-columns:1fr}}</style></head><body><main><a href="./">← Back to Davis Upfit Studio</a><h1>What’s one fewer trip worth?</h1><p>Estimate the time and driving costs an upfit could save. Count only trips you expect to avoid.</p><form><label><span>Avoided round trips per week</span><input name="trips" type="number" min="0" max="100" step=".25" value=""></label><label><span>Minutes per round trip</span><input name="minutes" type="number" min="0" max="600" step="1" value=""></label><label><span>Crew members on each trip</span><input name="people" type="number" min="1" max="20" step="1" value="1"></label><label><span>Working weeks per year</span><input name="weeks" type="number" min="1" max="52" step="1" value="48"></label><label><span>Loaded labor cost per hour ($)</span><input name="labor" type="number" min="0" max="1000" step=".01" value=""></label><label><span>Miles per round trip</span><input name="miles" type="number" min="0" max="1000" step=".1" value=""></label><label><span>Vehicle cost per mile, excluding labor ($)</span><input name="cost" type="number" min="0" max="10" step=".01" value=""></label><label><span>Installed upfit cost ($)</span><input name="install" type="number" min="0" max="1000000" step=".01" value=""></label><button type="button" id="sample">Load sample inputs</button></form><p id="estimate" class="estimate" role="status"></p><p>Time saved is working capacity, not guaranteed cash savings. The estimate excludes taxes, financing, and maintenance changes.</p></main><script>function savings(x={}){
+ const val=(k,max)=>{if(x[k]===''||x[k]===undefined||x[k]===null)return null;const n=Number(x[k]);return Number.isFinite(n)&&n>=0&&n<=max?n:null};
+ const trips=val('trips',100),minutes=val('minutes',600),weeks=val('weeks',52),people=val('people',20),labor=val('labor',1000),miles=val('miles',1000),cost=val('cost',10),install=val('install',1000000);
+ if([trips,minutes,weeks,people].some(v=>v===null)||weeks<1||people<1)return null;
+ const annualTrips=trips*weeks,vehicleHours=annualTrips*minutes/60,crewHours=vehicleHours*people;
+ const timeValue=labor===null?null:crewHours*labor;
+ const vehicleValue=miles===null||cost===null?null:annualTrips*miles*cost;
+ const total=(timeValue===null&&vehicleValue===null)?null:(timeValue||0)+(vehicleValue||0);
+ return {annualTrips,vehicleHours,crewHours,timeValue,vehicleValue,total,months:install>0&&total>0?install/total*12:null};
+}
+const inputs=document.querySelectorAll('input'),out=document.querySelector('#estimate'),fmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),currency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+let sample=false;
+function render(){
+ const state={};for(const i of inputs){if(i.value&&!i.validity.valid){out.textContent='Check '+i.previousElementSibling.textContent+'.';return;}state[i.name]=i.value;}
+ const z=savings(state);
+ if(!z){out.textContent='Enter trips avoided and minutes per trip to see an estimate.';return;}
+ const intro=sample?'Sample inputs, not a forecast. ':'';
+ const t=intro+fmt.format(z.crewHours)+' crew hours and '+fmt.format(z.annualTrips)+' round trips avoided per year.';
+ const annual=z.total===null?'':' Estimated annual value '+currency.format(z.total)+'.';
+ const pay=z.months===null?'':' Illustrative payback: '+fmt.format(z.months)+' months.';
+ out.textContent=t+annual+pay;
+}
+document.querySelector('form').addEventListener('submit',e=>e.preventDefault());
+document.querySelector('form').addEventListener('input',render);
+document.querySelector('#sample').addEventListener('click',()=>{sample=true;const v={trips:1,minutes:45,people:1,weeks:48,labor:45,miles:20,cost:.35,install:''};for(const i of inputs)i.value=v[i.name];render();});
+render();</script></body></html>
